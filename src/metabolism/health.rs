@@ -168,7 +168,13 @@ impl Health {
 
         // ─── P_z: transcendental tension ────────────────────────────────────
         let p_z = 100.0 * grad_psi * cos_theta;
-        let p_z = p_z.max(0.0).min(100.0);
+        // clamp() propagates NaN where max().min() mapped it to 0.0; keep the
+        // old NaN->0 behaviour explicitly.
+        let p_z = if p_z.is_nan() {
+            0.0
+        } else {
+            p_z.clamp(0.0, 100.0)
+        };
 
         // ─── Total health ───────────────────────────────────────────────────
         let total = g_z * p_z;

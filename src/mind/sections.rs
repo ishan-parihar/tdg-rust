@@ -179,7 +179,7 @@ pub fn generate_pulse_section(conn: &Connection) -> String {
     let type_counts = count_active_nodes_by_type(conn).unwrap_or_default();
 
     let mut sorted: Vec<_> = type_counts.into_iter().collect();
-    sorted.sort_by(|a, b| b.1.cmp(&a.1));
+    sorted.sort_by_key(|(_, c)| std::cmp::Reverse(*c));
 
     let total: i64 = sorted.iter().map(|(_, c)| c).sum();
     if total == 0 {

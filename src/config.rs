@@ -17,37 +17,29 @@ pub enum ConfigError {
 /// Embedding model selection.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum EmbeddingModel {
     /// all-MiniLM-L6-v2 (384-dim, fast, good quality).
+    #[default]
     Minilm,
     /// EmbeddingGemma-300M (768-dim, superior quality via MRL).
     Gemma,
 }
 
-impl Default for EmbeddingModel {
-    fn default() -> Self {
-        Self::Minilm
-    }
-}
-
 /// Embedding quantization for Gemma model.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 pub enum EmbeddingQuantization {
     /// Q4 quantization (197 MB, ~0.45 MTEB loss vs FP32).
+    #[default]
     Q4,
     /// Q8 quantization (389 MB, negligible quality loss).
     Q8,
 }
 
-impl Default for EmbeddingQuantization {
-    fn default() -> Self {
-        Self::Q4
-    }
-}
-
 /// Embedding configuration section.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct EmbeddingSection {
     /// Embedding model to use. Override with `TDG_EMBEDDING_MODEL`.
     #[serde(default)]
@@ -86,16 +78,6 @@ impl EmbeddingSection {
                 EmbeddingQuantization::Q4 => "model_q4.onnx",
                 EmbeddingQuantization::Q8 => "model_quantized.onnx",
             },
-        }
-    }
-}
-
-impl Default for EmbeddingSection {
-    fn default() -> Self {
-        Self {
-            model: EmbeddingModel::default(),
-            quantization: EmbeddingQuantization::default(),
-            dimension: None,
         }
     }
 }

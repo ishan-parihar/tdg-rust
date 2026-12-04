@@ -63,7 +63,7 @@ impl<'a> Holon<'a> {
 
     /// The epistemic status of this holon on the TDG ladder.
     pub fn synthesis_status(&self) -> Option<SynthesisStatus> {
-        SynthesisStatus::from_str(&self.node.synthesis_status)
+        self.node.synthesis_status.parse().ok()
     }
 
     /// Whether this holon is canonical (human-validated).
@@ -206,12 +206,10 @@ impl<'a> Holon<'a> {
         let pattern = format!("%\"{}\"%", self.node.id);
         let rows = stmt.query_map(rusqlite::params![pattern], crud::row_to_node)?;
         let mut children = Vec::new();
-        for row in rows {
-            if let Ok(node) = row {
-                // Verify the ID is actually in parent_ids (not just a substring match)
-                if node.parent_ids.contains(&self.node.id) {
-                    children.push(node);
-                }
+        for node in rows.flatten() {
+            // Verify the ID is actually in parent_ids (not just a substring match)
+            if node.parent_ids.contains(&self.node.id) {
+                children.push(node);
             }
         }
         Ok(children)

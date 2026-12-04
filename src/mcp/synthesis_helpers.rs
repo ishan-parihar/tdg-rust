@@ -201,7 +201,7 @@ pub(crate) fn pattern_synthesis(
     if let Some(types) = node_types {
         let total: i64 = types.values().filter_map(|v| v.as_i64()).sum();
         let mut sorted: Vec<_> = types.iter().collect();
-        sorted.sort_by(|a, b| b.1.as_i64().unwrap_or(0).cmp(&a.1.as_i64().unwrap_or(0)));
+        sorted.sort_by_key(|(_, c)| std::cmp::Reverse(c.as_i64().unwrap_or(0)));
         let type_summary: Vec<String> = sorted
             .iter()
             .take(5)

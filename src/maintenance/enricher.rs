@@ -119,10 +119,10 @@ impl<'a> Enricher<'a> {
 
             for (id, name, description) in &rows {
                 let text = crate::mind::embedding::build_embedding_text(
-                    &self.conn,
-                    &id,
-                    &name,
-                    &description,
+                    self.conn,
+                    id,
+                    name,
+                    description,
                     3,
                 );
                 match crate::mind::embedding::embed(&text) {

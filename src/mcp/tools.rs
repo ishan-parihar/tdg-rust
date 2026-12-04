@@ -133,7 +133,7 @@ impl TdgServer {
                 .map(|r| {
                     format!(
                         "[{}] {} — {}",
-                        r.node.node_type, r.node.name, &r.node.description
+                        r.node.node_type, r.node.name, r.node.description
                     )
                 })
                 .collect::<Vec<_>>()
@@ -507,7 +507,7 @@ impl TdgServer {
             // island"). We now wrap everything in a transaction and trigger
             // flow propagation at the end.
             conn.execute_batch("BEGIN IMMEDIATE").map_err(mcp_err)?;
-            let txn_result: Result<(), McpError> = (|| {
+            let txn_result: Result<(), McpError> = {
                 // Auto-wire edges based on the node's contract (auto_wire_on_parent).
                 //
                 // Previously, `parent_ids` was stored as a JSON array on the node row
@@ -639,7 +639,7 @@ impl TdgServer {
                 }
 
                 Ok(())
-            })();
+            };
 
             match txn_result {
                 Ok(_) => {
@@ -768,7 +768,7 @@ impl TdgServer {
             let conn = get_conn(&pool)?;
 
             // Parse the target status
-            let target = crate::models::SynthesisStatus::from_str(&target_status).ok_or_else(|| {
+            let target = target_status.parse::<crate::models::SynthesisStatus>().map_err(|_| {
                 McpError::invalid_params(
                     format!(
                         "Invalid target_status '{}'. Must be one of: canonical-hypothesis, canonical, superseded",
@@ -782,7 +782,9 @@ impl TdgServer {
             let node = crate::db::crud::get_node(&conn, &node_id).map_err(mcp_err)?
                 .ok_or_else(|| McpError::invalid_params(format!("Node {} not found", node_id), None))?;
 
-            let current = crate::models::SynthesisStatus::from_str(&node.synthesis_status)
+            let current = node
+                .synthesis_status
+                .parse()
                 .unwrap_or(crate::models::SynthesisStatus::AiDraft);
 
             // Validate the ladder transition
@@ -1449,8 +1451,7 @@ impl TdgServer {
                 if crate::db::crud::get_node(&conn, evidence_id)
                     .map_err(mcp_err)?
                     .is_some()
-                {
-                    if crate::db::crud::add_edge(
+                    && crate::db::crud::add_edge(
                         &conn,
                         &crate::models::NewEdge {
                             source_id: synthesis.id.clone(),
@@ -1463,7 +1464,6 @@ impl TdgServer {
                     {
                         evidence_created += 1;
                     }
-                }
             }
 
             // Build provenance for validation
@@ -2191,7 +2191,7 @@ impl TdgServer {
 
             // quadrant distribution
             let mut qd = json!({"UL": 0, "UR": 0, "LL": 0, "LR": 0});
-            
+
             // Read from quadrants_json (new location) with fallback to properties_json (legacy)
             if let Ok(mut stmt) = conn.prepare(
                 "SELECT quadrants_json, properties_json FROM nodes WHERE valid_to IS NULL AND (quadrants_json NOT IN ('{}', '') OR properties_json NOT IN ('{}', ''))"
@@ -2204,20 +2204,20 @@ impl TdgServer {
                 }) {
                     for row in rows.flatten() {
                         let (quadrants_json, properties_json) = row;
-                        
+
                         // Try quadrants_json["primary"] first
                         let mut primary: Option<String> = None;
                         if let Ok(props) = serde_json::from_str::<serde_json::Value>(&quadrants_json) {
                             primary = props.get("primary").and_then(|v| v.as_str()).map(|s| s.to_string());
                         }
-                        
+
                         // Fallback to properties_json["quadrant"]
                         if primary.is_none() {
                             if let Ok(props) = serde_json::from_str::<serde_json::Value>(&properties_json) {
                                 primary = props.get("quadrant").and_then(|v| v.as_str()).map(|s| s.to_string());
                             }
                         }
-                        
+
                         if let Some(p) = primary {
                             if let Some(count) = qd.get_mut(&p) {
                                 *count = json!(count.as_i64().unwrap_or(0) + 1);
@@ -2516,7 +2516,7 @@ impl TdgServer {
                         source_id: node.id.clone(),
                         target_id: constraint_id.clone(),
                         edge_type: "MENTIONS".to_string(),
-                        weight: Some(pref.confidence as f64),
+                        weight: Some(pref.confidence),
                         agent_id: Some("mcp_observe".to_string()),
                         ..Default::default()
                     },
@@ -3196,7 +3196,7 @@ impl TdgServer {
                     (score, n)
                 })
                 .collect();
-            scored.sort_by(|a, b| b.0.cmp(&a.0));
+            scored.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
             scored
                 .into_iter()
                 .take(turns as usize)

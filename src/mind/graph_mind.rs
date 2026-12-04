@@ -197,14 +197,12 @@ fn load_graph_health(conn: &rusqlite::Connection) -> TdgResult<Vec<HealthData>> 
     })?;
 
     let mut results = Vec::new();
-    for row in rows {
-        if let Ok(json) = row {
-            if let Ok(health) = serde_json::from_str::<crate::metabolism::health::Health>(&json) {
-                results.push(HealthData {
-                    g_z: health.g_z,
-                    p_z: health.p_z,
-                });
-            }
+    for json in rows.flatten() {
+        if let Ok(health) = serde_json::from_str::<crate::metabolism::health::Health>(&json) {
+            results.push(HealthData {
+                g_z: health.g_z,
+                p_z: health.p_z,
+            });
         }
     }
 

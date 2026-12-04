@@ -1173,11 +1173,10 @@ pub fn get_recent_health_checks(
              FROM health_checks WHERE service = ?1
              ORDER BY timestamp DESC LIMIT ?2",
         )?;
-        let mapped =
-            stmt_filtered.query_map(params![svc, limit], |row| health_check_row_to_json(row))?;
+        let mapped = stmt_filtered.query_map(params![svc, limit], health_check_row_to_json)?;
         mapped.filter_map(|r| r.ok()).collect::<Vec<_>>()
     } else {
-        let mapped = stmt.query_map(params![limit], |row| health_check_row_to_json(row))?;
+        let mapped = stmt.query_map(params![limit], health_check_row_to_json)?;
         mapped.filter_map(|r| r.ok()).collect::<Vec<_>>()
     };
 
@@ -1705,7 +1704,9 @@ fn update_parent_ids_on_decompose(conn: &Connection, target_id: &str) -> TdgResu
 /// Deserialize bytes to f32 vector.
 pub fn deserialize_embedding(bytes: &[u8]) -> Vec<f32> {
     bytes
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
 }

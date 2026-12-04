@@ -162,22 +162,18 @@ pub fn validate(
     provenance: &SynthesisProvenance,
     synthesis_text: &str,
 ) -> TdgResult<ValidationReport> {
-    let mut gates = Vec::new();
-
-    // Gate 1: Grounding
-    gates.push(gate1_grounding(conn, synthesis_id)?);
-
-    // Gate 2: Failure-mode
-    gates.push(gate2_failure_mode(provenance, synthesis_text));
-
-    // Gate 3: Joint validation
-    gates.push(gate3_joint_validation(provenance));
-
-    // Gate 4: Cosmological scope
-    gates.push(gate4_cosmological_scope(conn, synthesis_id, provenance)?);
-
-    // Gate 5: Provenance completeness
-    gates.push(gate5_provenance_completeness(provenance));
+    let gates = vec![
+        // Gate 1: Grounding
+        gate1_grounding(conn, synthesis_id)?,
+        // Gate 2: Failure-mode
+        gate2_failure_mode(provenance, synthesis_text),
+        // Gate 3: Joint validation
+        gate3_joint_validation(provenance),
+        // Gate 4: Cosmological scope
+        gate4_cosmological_scope(conn, synthesis_id, provenance)?,
+        // Gate 5: Provenance completeness
+        gate5_provenance_completeness(provenance),
+    ];
 
     // Determine overall status
     let any_blocked = gates.iter().any(|g| g.blocked);

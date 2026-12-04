@@ -37,19 +37,6 @@ impl SynthesisStatus {
         }
     }
 
-    /// Parse from a string (case-insensitive, accepts kebab-case and snake_case).
-    pub fn from_str(s: &str) -> Option<Self> {
-        match s.to_lowercase().trim_end_matches('_') {
-            "ai-draft" | "ai_draft" | "draft" => Some(Self::AiDraft),
-            "canonical-hypothesis" | "canonical_hypothesis" | "hypothesis" => {
-                Some(Self::CanonicalHypothesis)
-            }
-            "canonical" => Some(Self::Canonical),
-            "superseded" | "retired" => Some(Self::Superseded),
-            _ => None,
-        }
-    }
-
     /// Check if elevation from `self` to `target` is a valid ladder transition.
     pub fn can_elevate_to(&self, target: &Self) -> bool {
         matches!(
@@ -60,6 +47,23 @@ impl SynthesisStatus {
                 | (Self::AiDraft, Self::Superseded)
                 | (Self::CanonicalHypothesis, Self::Superseded)
         )
+    }
+}
+
+impl std::str::FromStr for SynthesisStatus {
+    type Err = ();
+
+    /// Parse from a string (case-insensitive, accepts kebab-case and snake_case).
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(match s.to_lowercase().trim_end_matches('_') {
+            "ai-draft" | "ai_draft" | "draft" => Self::AiDraft,
+            "canonical-hypothesis" | "canonical_hypothesis" | "hypothesis" => {
+                Self::CanonicalHypothesis
+            }
+            "canonical" => Self::Canonical,
+            "superseded" | "retired" => Self::Superseded,
+            _ => return Err(()),
+        })
     }
 }
 

@@ -27,7 +27,7 @@ fn route_query(query: &str) -> QueryIntent {
     // Factual: proper nouns, IDs, specific names
     let uppercase_words = query
         .split_whitespace()
-        .filter(|w| w.chars().next().map_or(false, |c| c.is_uppercase()))
+        .filter(|w| w.chars().next().is_some_and(|c| c.is_uppercase()))
         .count();
     if uppercase_words >= 2 || lower.contains("id:") || lower.contains("node_") {
         return QueryIntent::Factual;
@@ -270,7 +270,7 @@ impl HybridRetriever {
         Ok(scored)
     }
 
-    fn graph_rerank(&self, conn: &Connection, results: &mut Vec<SearchResult>, weight: f64) {
+    fn graph_rerank(&self, conn: &Connection, results: &mut [SearchResult], weight: f64) {
         use crate::db::crud::get_edges;
 
         for result in results.iter_mut() {
@@ -644,10 +644,8 @@ fn decode_f32_vec(blob: &[u8]) -> Result<Vec<f32>, ()> {
     if !blob.len().is_multiple_of(4) {
         return Err(());
     }
-    let chunks = blob.chunks_exact(4);
-    Ok(chunks
-        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-        .collect())
+    let (chunks, _) = blob.as_chunks::<4>();
+    Ok(chunks.iter().map(|c| f32::from_le_bytes(*c)).collect())
 }
 
 #[cfg(test)]

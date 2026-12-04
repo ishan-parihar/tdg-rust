@@ -65,17 +65,21 @@ impl JobType {
             Self::GreaterTick => "greater_tick",
         }
     }
+}
 
-    pub fn from_str(s: &str) -> Option<Self> {
-        match s {
-            "lesser_tick" => Some(Self::LesserTick),
-            "catalyst_injection" => Some(Self::CatalystInjection),
-            "recompute_attractor" => Some(Self::RecomputeAttractor),
-            "recompute_health" => Some(Self::RecomputeHealth),
-            "resonance_update" => Some(Self::ResonanceUpdate),
-            "greater_tick" => Some(Self::GreaterTick),
-            _ => None,
-        }
+impl std::str::FromStr for JobType {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(match s {
+            "lesser_tick" => Self::LesserTick,
+            "catalyst_injection" => Self::CatalystInjection,
+            "recompute_attractor" => Self::RecomputeAttractor,
+            "recompute_health" => Self::RecomputeHealth,
+            "resonance_update" => Self::ResonanceUpdate,
+            "greater_tick" => Self::GreaterTick,
+            _ => return Err(()),
+        })
     }
 }
 
@@ -211,7 +215,7 @@ pub fn claim_job(conn: &Connection) -> Result<Option<PendingJob>, rusqlite::Erro
             selected_job = Some(PendingJob {
                 id,
                 holon_id,
-                job_type: JobType::from_str(&job_type_str).unwrap_or(JobType::LesserTick),
+                job_type: job_type_str.parse().unwrap_or(JobType::LesserTick),
                 payload: serde_json::from_str(&payload_str).unwrap_or(serde_json::json!({})),
                 priority,
                 attempts: attempts + 1,
@@ -1052,21 +1056,24 @@ mod tests {
             JobType::LesserTick,
             serde_json::json!({}),
             PRIORITY_LOW,
-        ).unwrap();
+        )
+        .unwrap();
         enqueue_job(
             &conn,
             &node.id,
             JobType::LesserTick,
             serde_json::json!({}),
             PRIORITY_HIGH,
-        ).unwrap();
+        )
+        .unwrap();
         enqueue_job(
             &conn,
             &node.id,
             JobType::LesserTick,
             serde_json::json!({}),
             PRIORITY_NORMAL,
-        ).unwrap();
+        )
+        .unwrap();
 
         // Should claim HIGH first
         let job = claim_job(&conn).unwrap().unwrap();
@@ -1274,14 +1281,16 @@ mod tests {
             JobType::LesserTick,
             serde_json::json!({}),
             PRIORITY_LOW,
-        ).unwrap();
+        )
+        .unwrap();
         enqueue_job(
             &conn,
             &node.id,
             JobType::LesserTick,
             serde_json::json!({}),
             PRIORITY_LOW,
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!(queue_depth(&conn).unwrap(), 2);
 

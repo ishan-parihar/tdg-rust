@@ -86,7 +86,7 @@ impl HealthMonitor {
         // Use with_connection for panic safety.
         if let Ok(summary) = self
             .pool
-            .with_connection(|conn| crate::db::crud::get_health_summary(conn))
+            .with_connection(crate::db::crud::get_health_summary)
         {
             return Ok(summary);
         }

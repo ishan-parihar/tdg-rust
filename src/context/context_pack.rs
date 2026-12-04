@@ -366,14 +366,12 @@ fn build_resonances(
     })?;
 
     let mut resonances = Vec::new();
-    for row in rows {
-        if let Ok((partner_id, score)) = row {
-            resonances.push(ResonanceSummary {
-                partner_id,
-                resonance: score,
-                interpretation: crate::metabolism::health::interpret_resonance(score).to_string(),
-            });
-        }
+    for (partner_id, score) in rows.flatten() {
+        resonances.push(ResonanceSummary {
+            partner_id,
+            resonance: score,
+            interpretation: crate::metabolism::health::interpret_resonance(score).to_string(),
+        });
     }
     Ok(resonances)
 }
@@ -485,28 +483,26 @@ fn build_analogues(
     })?;
 
     let mut analogues = Vec::new();
-    for row in rows {
-        if let Ok((id, name, node_type, scale_code, af_json)) = row {
-            // Parse the attractor field to get the type_class (verify match)
-            if let Some(af) = AttractorField::from_json(&af_json) {
-                if af.type_class == type_class {
-                    // Compute resonance between this holon and the analogue
-                    let self_af = crate::metabolism::attractor::load(conn, holon_id)?;
-                    let resonance = if let Some(self_af) = self_af {
-                        crate::metabolism::health::resonance(&self_af, &af)
-                    } else {
-                        0.0
-                    };
+    for (id, name, node_type, scale_code, af_json) in rows.flatten() {
+        // Parse the attractor field to get the type_class (verify match)
+        if let Some(af) = AttractorField::from_json(&af_json) {
+            if af.type_class == type_class {
+                // Compute resonance between this holon and the analogue
+                let self_af = crate::metabolism::attractor::load(conn, holon_id)?;
+                let resonance = if let Some(self_af) = self_af {
+                    crate::metabolism::health::resonance(&self_af, &af)
+                } else {
+                    0.0
+                };
 
-                    analogues.push(Analogue {
-                        holon_id: id,
-                        name,
-                        node_type,
-                        scale_code,
-                        type_class: af.type_class,
-                        resonance,
-                    });
-                }
+                analogues.push(Analogue {
+                    holon_id: id,
+                    name,
+                    node_type,
+                    scale_code,
+                    type_class: af.type_class,
+                    resonance,
+                });
             }
         }
     }
@@ -533,10 +529,8 @@ fn build_provenance(conn: &rusqlite::Connection, holon_id: &str) -> TdgResult<Pr
     })?;
 
     let mut events = Vec::new();
-    for row in rows {
-        if let Ok(event) = row {
-            events.push(event);
-        }
+    for event in rows.flatten() {
+        events.push(event);
     }
 
     // Get evidence count (EVIDENCES edges pointing to this holon)

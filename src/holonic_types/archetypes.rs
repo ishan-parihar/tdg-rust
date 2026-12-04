@@ -118,7 +118,7 @@ pub struct Archetype {
 
 /// Get all 22 named archetypes.
 pub fn all_archetypes() -> &'static [Archetype] {
-    &ARCHETYPES
+    ARCHETYPES
 }
 
 /// Get an archetype by number (1-22).

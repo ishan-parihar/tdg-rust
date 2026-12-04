@@ -62,7 +62,7 @@ pub fn generate_prompt(conn: &Connection, cfg: &Config) -> TdgResult<String> {
         .and_then(|v| v.as_object())
     {
         let mut sorted: Vec<_> = anbt.iter().collect();
-        sorted.sort_by(|a, b| b.1.as_i64().unwrap_or(0).cmp(&a.1.as_i64().unwrap_or(0)));
+        sorted.sort_by_key(|(_, c)| std::cmp::Reverse(c.as_i64().unwrap_or(0)));
         let type_parts: Vec<String> = sorted
             .iter()
             .take(8)

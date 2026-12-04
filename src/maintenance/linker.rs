@@ -112,7 +112,9 @@ fn temporal_proximity(a_created_at: &str, b_created_at: &str) -> f64 {
 
 /// Decode a raw BLOB from the `embeddings` table into a `Vec<f32>`.
 fn decode_blob(blob: &[u8]) -> Vec<f32> {
-    blob.chunks_exact(4)
+    blob.as_chunks::<4>()
+        .0
+        .iter()
         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
         .collect()
 }
@@ -135,6 +137,7 @@ fn fetch_embedding(conn: &Connection, node_id: &str) -> Option<Vec<f32>> {
 /// 3. **Semantic cosine similarity** (if both have embeddings, weight 0.3)
 ///
 /// Returns a `LinkCandidate` if `confidence >= LINK_CONFIDENCE_THRESHOLD`.
+#[allow(clippy::too_many_arguments)]
 pub fn suggest_links(
     conn: &Connection,
     orphan_id: &str,
