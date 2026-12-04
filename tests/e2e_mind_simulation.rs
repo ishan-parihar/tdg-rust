@@ -579,8 +579,7 @@ fn test_synthesis_status_ladder_enforcement() {
     );
 
     // Verify SynthesisStatus enum enforcement
-    let status: tdg_rust::models::SynthesisStatus =
-        node.synthesis_status.parse().unwrap();
+    let status: tdg_rust::models::SynthesisStatus = node.synthesis_status.parse().unwrap();
     assert_eq!(status, tdg_rust::models::SynthesisStatus::AiDraft);
 
     // Verify can_elevate_to
