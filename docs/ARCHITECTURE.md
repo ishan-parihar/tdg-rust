@@ -1,3 +1,8 @@
+---
+verified: "32859581ec653685f75817feb8a55e444b4f7b73"
+covers: "crates/**"
+---
+
 # Why every memory carries a purpose
 
 **What this document is.** The shape of the whole system on one page, written
